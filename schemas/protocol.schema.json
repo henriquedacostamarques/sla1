@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/protocol.schema.json",
+  "title": "ValidatedHealthProtocol",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "name", "summary", "objectives", "rules", "safety"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "kind": { "enum": ["core_nutrition", "detox", "biohack_natural_medicine", "fasting", "training", "hydration"] },
+    "name": { "type": "string", "minLength": 3, "maxLength": 120 },
+    "summary": { "type": "string", "minLength": 10, "maxLength": 1000 },
+    "locale": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$", "default": "pt-BR" },
+    "objectives": {
+      "type": "array", "minItems": 1, "maxItems": 20,
+      "items": { "type": "string", "minLength": 3, "maxLength": 240 }
+    },
+    "rules": {
+      "type": "array", "minItems": 1, "maxItems": 200,
+      "items": { "$ref": "#/$defs/rule" }
+    },
+    "safety": {
+      "type": "object", "additionalProperties": false,
+      "required": ["contraindication_ids", "requires_professional_review", "abstain_when"],
+      "properties": {
+        "contraindication_ids": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/catalogId" }, "uniqueItems": true },
+        "requires_professional_review": { "type": "boolean" },
+        "abstain_when": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/predicate" } }
+      }
+    },
+    "evidence_source_ids": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/catalogId" }, "uniqueItems": true }
+  },
+  "$defs": {
+    "catalogId": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{2,79}$" },
+    "predicate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["fact", "operator", "value"],
+      "properties": {
+        "fact": { "$ref": "#/$defs/catalogId" },
+        "operator": { "enum": ["eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in", "exists", "missing"] },
+        "value": { "type": ["string", "number", "boolean", "array", "null"], "maxItems": 50 },
+        "unit": { "type": "string", "maxLength": 24 }
+      }
+    },
+    "action": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action_type", "target_id"],
+      "properties": {
+        "action_type": { "enum": ["include", "exclude", "limit", "prefer", "replace", "schedule", "warn", "block", "request_data", "request_review"] },
+        "target_id": { "$ref": "#/$defs/catalogId" },
+        "amount": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "unit": { "type": "string", "maxLength": 24 },
+        "frequency_id": { "$ref": "#/$defs/catalogId" }
+      }
+    },
+    "rule": {
+      "type": "object", "additionalProperties": false,
+      "required": ["rule_id", "priority", "severity", "when", "then", "rationale"],
+      "properties": {
+        "rule_id": { "$ref": "#/$defs/catalogId" },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "severity": { "enum": ["info", "preference", "warning", "block"] },
+        "when": { "type": "array", "maxItems": 30, "items": { "$ref": "#/$defs/predicate" } },
+        "then": { "type": "array", "minItems": 1, "maxItems": 30, "items": { "$ref": "#/$defs/action" } },
+        "rationale": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "evidence_source_ids": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/catalogId" }, "uniqueItems": true }
+      }
+    }
+  }
+}
